@@ -1,0 +1,39 @@
+name: Security Gates
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements_pinned.txt
+          pip install bandit safety
+
+      - name: Gate 1 - Bandit static code security scan
+        run: bandit -r . -x ./venv,./venv_baseline,./venv_hardened
+
+      - name: Gate 2 - Safety dependency vulnerability scan
+        run: safety check -r requirements_pinned.txt
+
+      - name: Gate 3 - Gitleaks secrets scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Gate 4 - Custom prompt injection scanner
+        run: python injection_scanner_test.py
