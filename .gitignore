@@ -1,0 +1,9 @@
+venv/
+venv_baseline/
+venv_hardened/
+__pycache__/
+*.pyc
+.env
+*.log
+*.swp
+*.swo
